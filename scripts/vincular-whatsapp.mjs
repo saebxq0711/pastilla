@@ -7,7 +7,7 @@ import { exec } from 'node:child_process';
 import QRCode from 'qrcode';
 import { DisconnectReason } from '@whiskeysockets/baileys';
 import { db } from '../api/_lib/db.js';
-import { authPostgres, crearSocket } from '../api/_lib/whatsapp.js';
+import { authPostgres, crearSocket, versionWhatsApp } from '../api/_lib/whatsapp.js';
 
 const PUERTO = 3005;
 const sql = db();
@@ -56,8 +56,8 @@ const servidor = http.createServer((_, res) => {
   exec(`start "" http://localhost:${PUERTO}`);
 });
 
-function conectar() {
-  const sock = crearSocket(auth);
+async function conectar() {
+  const sock = crearSocket(auth, await versionWhatsApp());
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
     if (qr) {
       pantalla.qr = await QRCode.toDataURL(qr, { margin: 1, width: 600, color: { dark: '#2a0e1c', light: '#ffffff' } });
