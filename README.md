@@ -51,6 +51,7 @@ Probar: `npm run whatsapp:probar -- 57XXXXXXXXXX`.
 
 - Si ese celular no abre WhatsApp en 14 días, WhatsApp lo desvincula: `npm run whatsapp:vincular -- --forzar`.
 - Es vinculación no oficial: WhatsApp podría restringir el número.
+- Cada envío consulta la versión vigente de WhatsApp Web: con una versión vieja WhatsApp corta la conexión (error 405) y no sale ningún aviso. Si vuelve a pasar, actualiza Baileys (`npm i @whiskeysockets/baileys@latest`).
 
 ### 3. Vercel
 Importa el repo y pega las variables de `.env.production` (ver [`.env.example`](.env.example)):

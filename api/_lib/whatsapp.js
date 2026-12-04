@@ -2,7 +2,8 @@
 // La sesión vive en privado.whatsapp_auth; cada envío se conecta unos segundos, manda y cierra.
 // La vinculación se hace una sola vez con `npm run whatsapp:vincular`.
 import makeWASocket, {
-  Browsers, BufferJSON, DisconnectReason, initAuthCreds, makeCacheableSignalKeyStore, proto,
+  Browsers, BufferJSON, DisconnectReason, fetchLatestBaileysVersion, fetchLatestWaWebVersion,
+  initAuthCreds, makeCacheableSignalKeyStore, proto,
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import { db } from './db.js';
@@ -72,8 +73,32 @@ export async function authPostgres(sql = db()) {
   };
 }
 
-export function crearSocket(auth) {
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Versión de WhatsApp Web con la que se conecta. WhatsApp rechaza las versiones viejas
+ * (cierra con 405 "Connection Failure"), y la que trae Baileys de fábrica envejece en
+ * semanas: así se dejaron de enviar los avisos a finales de noviembre de 2026. Por eso se
+ * pregunta la vigente a WhatsApp Web y, si no responde, a Baileys en GitHub; si ninguno
+ * responde, se usa la de fábrica.
+ */
+let versionVigente;
+export async function versionWhatsApp() {
+  if (versionVigente) return versionVigente;
+  for (const consultar of [fetchLatestWaWebVersion, fetchLatestBaileysVersion]) {
+    const { version, isLatest } = await Promise.race([
+      consultar({ signal: AbortSignal.timeout(5000) }),
+      new Promise((r) => setTimeout(r, 6000, {}).unref()),
+    ]);
+    if (isLatest) return (versionVigente = version);
+  }
+  console.error('No se pudo consultar la versión de WhatsApp Web; se usa la de Baileys');
+  return undefined;
+}
+
+export function crearSocket(auth, version) {
   const sock = makeWASocket({
+    ...(version && { version }),
     auth: { creds: auth.state.creds, keys: makeCacheableSignalKeyStore(auth.state.keys, logger) },
     logger,
     browser: Browsers.macOS('Pastillita'),
@@ -106,8 +131,6 @@ function esperarApertura(sock, ms = 25000) {
   });
 }
 
-const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
-
 /**
  * Envía varios mensajes en una sola conexión. mensajes: [{ numero: '57311…', texto }].
  * Devuelve cuántos salieron.
@@ -119,8 +142,9 @@ export async function enviarWhatsApp(mensajes) {
   const auth = await authPostgres();
   if (!auth.state.creds.me) throw new Error('WhatsApp no está vinculado (npm run whatsapp:vincular)');
 
+  const version = await versionWhatsApp();
   for (let intento = 1; ; intento++) {
-    const sock = crearSocket(auth);
+    const sock = crearSocket(auth, version);
     try {
       await esperarApertura(sock);
       let enviados = 0;

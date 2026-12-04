@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@vercel/functions": "^3.10.4",
-    "@whiskeysockets/baileys": "^7.0.0-rc14",
+    "@whiskeysockets/baileys": "^7.0.1",
     "pino": "^10.4.0",
     "postgres": "^3.4.5"
   },
