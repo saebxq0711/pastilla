@@ -33,6 +33,24 @@ export async function leerAjustes() {
   return a;
 }
 
+/** Corazones de los últimos 400 días (el calendario deja ver hasta un año atrás). */
+export async function leerCorazones() {
+  return db()`
+    select to_char(fecha, 'YYYY-MM-DD') as fecha, cantidad
+    from corazones
+    where fecha > (now() at time zone 'America/Bogota')::date - 400
+    order by fecha`;
+}
+
+/** Respuestas de cólicos de los últimos dos meses. */
+export async function leerColicos() {
+  return db()`
+    select to_char(fecha, 'YYYY-MM-DD') as fecha, nivel
+    from colicos
+    where fecha > (now() at time zone 'America/Bogota')::date - 70
+    order by fecha`;
+}
+
 export async function leerTomas() {
   return db()`
     select to_char(fecha, 'YYYY-MM-DD') as fecha,

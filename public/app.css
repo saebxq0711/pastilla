@@ -115,6 +115,7 @@ input { font-size: 16px; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.i.i-lleno { fill: currentColor; stroke: none; }
 
 .etiqueta {
   margin: 0;
@@ -383,6 +384,67 @@ em { font-style: italic; font-weight: 500; color: var(--acento); }
 .stat-num { font-family: var(--serif); font-weight: 600; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stat-lbl { font-size: 12.5px; color: var(--tinta-2); font-weight: 550; margin-top: 2px; }
 
+/* ---------- Tarjetas: cólicos y corazones ---------- */
+.tarjeta {
+  margin-bottom: 14px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 1px var(--linea);
+}
+.tarjeta-cabecera { display: flex; align-items: center; gap: 12px; }
+.tarjeta-cabecera > div:not(.contador) { flex: 1; min-width: 0; }
+.tarjeta h2 { margin: 2px 0 0; font-size: 21px; line-height: 1.15; }
+.tarjeta-ic {
+  width: 40px; height: 40px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  background: var(--acento-suave);
+  color: var(--acento);
+}
+.tarjeta-nota { margin: 12px 2px 0; font-size: 13.5px; line-height: 1.4; color: var(--tinta-2); }
+.tarjeta-nota:empty { display: none; }
+
+.opciones { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin-top: 14px; }
+.opciones button {
+  min-height: 48px; padding: 6px 8px;
+  border-radius: 16px;
+  background: var(--superficie-2);
+  box-shadow: inset 0 0 0 1.5px transparent;
+  font-size: 14.5px; font-weight: 650; line-height: 1.2;
+  color: var(--tinta-2);
+  transition: transform 140ms var(--ease-out), background-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+}
+.opciones button:active { transform: scale(0.96); }
+.opciones button[aria-pressed="true"] { background: var(--acento-suave); box-shadow: inset 0 0 0 2px var(--acento); color: var(--acento); }
+
+.contador--corazon { flex: none; gap: 2px; padding: 4px; border-radius: 16px; }
+.contador--corazon .contador-btn { width: 42px; height: 42px; border-radius: 12px; }
+.contador--corazon .contador-btn--corazon { background: var(--boton); color: #fff; box-shadow: 0 6px 14px rgba(180, 35, 79, 0.25); }
+.contador--corazon .contador-btn--corazon .i { width: 19px; height: 19px; }
+.contador--corazon .contador-btn--corazon:disabled { box-shadow: none; }
+.cor-num {
+  min-width: 34px;
+  text-align: center;
+  font-family: var(--serif); font-weight: 600; font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  color: var(--tinta);
+  transition: color 180ms ease;
+}
+.contador--corazon.vacio .cor-num { color: var(--tinta-3); }
+.contador--chico { background: var(--superficie); }
+
+/* Corazón que sale flotando al tocar + */
+.corazon-vuela { position: fixed; z-index: 30; width: 20px; height: 20px; margin: -10px 0 0 -10px; color: var(--acento); pointer-events: none; will-change: transform, opacity; }
+.corazon-vuela .i { width: 20px; height: 20px; }
+
+/* Pantallas muy angostas: el contador necesita el espacio del ícono */
+@media (max-width: 360px) {
+  .corazones .tarjeta-ic { display: none; }
+  .contador--corazon .contador-btn { width: 38px; height: 38px; }
+  .cor-num { min-width: 28px; }
+}
+
 /* ---------- Historial ---------- */
 .historial {
   background: var(--superficie);
@@ -396,7 +458,7 @@ em { font-style: italic; font-weight: 500; color: var(--acento); }
 .cal-cabecera h2::first-letter { text-transform: uppercase; }
 .cal-nav { display: flex; gap: 6px; }
 .cal-nav .icono-btn { width: 40px; height: 40px; border-radius: 12px; }
-.cal-semana, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+.cal-semana, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .cal-semana { margin-bottom: 6px; }
 .cal-semana span { text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--tinta-3); }
 .cal-grid { row-gap: 6px; }
@@ -404,7 +466,7 @@ em { font-style: italic; font-weight: 500; color: var(--acento); }
 .dia {
   position: relative;
   justify-self: center;
-  width: 40px; height: 40px;
+  width: 40px; max-width: 100%; aspect-ratio: 1;
   border-radius: 50%;
   display: grid; place-items: center;
   font-size: 15px; font-weight: 600;
@@ -422,13 +484,27 @@ em { font-style: italic; font-weight: 500; color: var(--acento); }
 .dia.descanso.futuro { color: var(--tinta-3); }
 .dia.hoy:not(.tomada) { box-shadow: inset 0 0 0 2px var(--acento); color: var(--acento); font-weight: 700; }
 .dia.hoy.tomada { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--acento); }
+/* Corazones del día: insignia arriba a la derecha */
+.dia-cor {
+  position: absolute; top: -3px; right: -4px;
+  min-width: 16px; height: 16px; padding: 0 3px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 1px;
+  border-radius: 999px;
+  background: var(--superficie);
+  box-shadow: 0 0 0 1px var(--linea), 0 1px 2px rgba(42, 14, 28, 0.12);
+  color: var(--acento);
+  pointer-events: none;
+}
+.dia-cor .i { width: 10px; height: 10px; }
+.dia-cor b { font-size: 10px; font-weight: 750; line-height: 1; }
 
-.leyenda { display: flex; justify-content: center; gap: 18px; list-style: none; margin: 16px 0 0; padding: 0; font-size: 12.5px; color: var(--tinta-2); font-weight: 550; }
-.leyenda li { display: flex; align-items: center; gap: 6px; }
+.leyenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; list-style: none; margin: 16px 0 0; padding: 0; font-size: 12.5px; color: var(--tinta-2); font-weight: 550; }
+.leyenda li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .ley { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .ley-tomada { background: var(--acento); }
 .ley-olvidada { box-shadow: inset 0 0 0 1.5px var(--falta); }
 .ley-descanso { box-shadow: inset 0 0 0 1.5px var(--descanso); }
+.ley-corazon { width: 11px; height: 11px; fill: var(--acento); }
 
 .pie { text-align: center; color: var(--tinta-3); font-size: 13px; font-weight: 550; margin: 18px 0 0; }
 
@@ -536,6 +612,10 @@ em { font-style: italic; font-weight: 500; color: var(--acento); }
   box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18);
   transform: translateY(105%);
   transition: transform 260ms var(--ease-out);
+  /* En pantallas bajas la hoja se desplaza en vez de salirse por arriba */
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .hoja.abierta .hoja-fondo { opacity: 1; }
 .hoja.abierta .hoja-panel { transform: none; transition: transform 460ms var(--ease-drawer); }
@@ -555,6 +635,17 @@ em { font-style: italic; font-weight: 500; color: var(--acento); }
 .hoja-chip.olvidada { background: var(--falta-suave); color: var(--falta); }
 .hoja-chip.descanso, .hoja-chip.fuera, .hoja-chip.pendiente { background: var(--superficie-2); color: var(--tinta-2); }
 .hoja-acciones { display: grid; gap: 8px; margin-top: 4px; }
+.hoja-colicos { display: flex; align-items: center; gap: 8px; margin: -8px 0 16px; font-size: 14.5px; font-weight: 600; color: var(--tinta-2); }
+.hoja-colicos .i { width: 17px; height: 17px; color: var(--acento); }
+.hoja-corazones {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 0 0 16px; padding: 8px 8px 8px 16px;
+  border-radius: 20px;
+  background: var(--superficie-2);
+}
+.hoja-corazones-texto { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.hoja-corazones-texto .i { width: 18px; height: 18px; color: var(--acento); }
+.hoja-corazones-texto b { font-weight: 650; }
 
 .btn {
   height: 56px;
@@ -660,6 +751,7 @@ em { font-style: italic; font-weight: 500; color: var(--acento); }
 /* ---------- Puntero fino (computador) ---------- */
 @media (hover: hover) and (pointer: fine) {
   .icono-btn:hover { color: var(--acento); }
+  .opciones button:hover { color: var(--acento); }
   .dia:not(:disabled):hover, .burbuja:not(:disabled):hover { transform: scale(1.08); }
   .teclado button:hover { background: var(--acento-suave); }
 }

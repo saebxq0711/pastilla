@@ -5,7 +5,7 @@ import { haySesion } from './_lib/sesion.js';
 import { db } from './_lib/db.js';
 import { hoyColombia, segundosDelDia, horaBonita, HORA_TOMA, MINUTOS_ALERTA } from './_lib/hora.js';
 import { estado, rachaDe } from './_lib/estado.js';
-import { diffDias } from '../public/ciclo.js';
+import { diffDias, esFecha } from '../public/ciclo.js';
 
 const DIAS_ATRAS = 62;
 
@@ -14,7 +14,7 @@ export default ruta(['POST'], async (req, res) => {
 
   const { fecha, tomada } = await leerJson(req);
   const hoy = hoyColombia();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha ?? '') || typeof tomada !== 'boolean') {
+  if (!esFecha(fecha) || typeof tomada !== 'boolean') {
     return responder(res, 400, { error: 'Datos inválidos' });
   }
   const atras = diffDias(hoy, fecha);
