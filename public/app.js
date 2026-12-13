@@ -63,10 +63,40 @@ function haptico() {
   else document.querySelector('.haptico input')?.click();
 }
 
-function mostrar(vista) {
-  $('login').hidden = vista !== 'login';
-  $('inicio').hidden = vista !== 'inicio';
-  $('barra').hidden = vista !== 'inicio';
+let pantalla = 'login';
+let vistaActual = location.hash === '#corazones' ? 'corazones' : 'pastilla';
+
+function mostrar(cual) {
+  pantalla = cual;
+  $('login').hidden = cual !== 'login';
+  $('inicio').hidden = cual !== 'inicio';
+  $('barra').hidden = cual !== 'inicio' || vistaActual !== 'pastilla';
+}
+
+/** Cambia entre la página de la pastilla y la de los corazones. */
+function verVista(vista, { animar = true } = {}) {
+  const cambio = vista !== vistaActual;
+  vistaActual = vista;
+  document.body.dataset.vista = vista;
+  $('pestanas').dataset.vista = vista;
+  for (const tab of $('pestanas').querySelectorAll('[role="tab"]')) {
+    const activa = tab.dataset.vista === vista;
+    tab.setAttribute('aria-selected', String(activa));
+    tab.tabIndex = activa ? 0 : -1;
+  }
+  $('vista-pastilla').hidden = vista !== 'pastilla';
+  $('vista-corazones').hidden = vista !== 'corazones';
+  $('abrir-ajustes').classList.toggle('oculto', vista !== 'pastilla');
+  $('barra').hidden = pantalla !== 'inicio' || vista !== 'pastilla';
+  history.replaceState(null, '', vista === 'corazones' ? '#corazones' : location.pathname + location.search);
+  if (!cambio || !animar) return;
+  window.scrollTo(0, 0);
+  if (!reducir.matches) {
+    $(`vista-${vista}`).animate(
+      [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+    );
+  }
 }
 
 // ---------- Estado derivado ----------
@@ -201,53 +231,70 @@ function pintarBlister(d) {
   $('lamina-grid').replaceChildren(frag);
 }
 
-function pintarCalendario(direccion = 0) {
-  const d = derivar();
-  mesVisto ??= d.hoy.slice(0, 7);
-  const primero = `${mesVisto}-01`;
-  $('cal-titulo').textContent = fmtMes.format(aDate(primero)).replace(' de ', ' ');
+// ---------- Calendarios (pastilla y corazones) ----------
+const mesMas = (mes, delta) => {
+  const [y, m] = mes.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
+};
 
-  const huecos = (aDate(primero).getUTCDay() + 6) % 7; // lunes primero
-  const [y, m] = mesVisto.split('-').map(Number);
+/** Celdas de un mes, lunes primero. celda(fecha, numero) crea el botón de cada día. */
+function celdasDelMes(mes, celda) {
+  const primero = `${mes}-01`;
+  const huecos = (aDate(primero).getUTCDay() + 6) % 7;
+  const [y, m] = mes.split('-').map(Number);
   const diasMes = new Date(Date.UTC(y, m, 0)).getUTCDate();
-
   const frag = document.createDocumentFragment();
   for (let i = 0; i < huecos; i++) {
     const v = document.createElement('span');
     v.className = 'dia vacio';
     frag.append(v);
   }
-  for (let n = 1; n <= diasMes; n++) {
-    const f = `${mesVisto}-${String(n).padStart(2, '0')}`;
+  for (let n = 1; n <= diasMes; n++) frag.append(celda(`${mes}-${String(n).padStart(2, '0')}`, n));
+  return frag;
+}
+
+function animarMes(grid, direccion) {
+  if (!direccion || reducir.matches) return;
+  grid.animate(
+    [{ opacity: 0, transform: `translateX(${direccion * 18}px)` }, { opacity: 1, transform: 'none' }],
+    { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+  );
+}
+
+/** Deslizar la tarjeta del calendario hacia los lados cambia de mes. */
+function deslizarMeses(tarjeta, ant, sig, cambiar) {
+  let x0 = null, y0 = 0;
+  tarjeta.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; });
+  tarjeta.addEventListener('pointerup', (e) => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && !(dx < 0 ? sig : ant).disabled) cambiar(dx < 0 ? 1 : -1);
+  });
+  tarjeta.addEventListener('pointercancel', () => { x0 = null; });
+  ant.addEventListener('click', () => cambiar(-1));
+  sig.addEventListener('click', () => cambiar(1));
+}
+
+function pintarCalendario(direccion = 0) {
+  const d = derivar();
+  mesVisto ??= d.hoy.slice(0, 7);
+  const primero = `${mesVisto}-01`;
+  $('cal-titulo').textContent = fmtMes.format(aDate(primero)).replace(' de ', ' ');
+  const grid = $('cal-grid');
+  grid.replaceChildren(celdasDelMes(mesVisto, (f, n) => {
     const est = estadoDia(f, d);
-    const cor = corazonesDe(f);
     const b = document.createElement('button');
     b.className = `dia ${est}${f === d.hoy ? ' hoy' : ''}`;
     b.textContent = n;
-    if (cor) b.insertAdjacentHTML('beforeend', `<span class="dia-cor">${svg('i-corazon', 'i i-lleno')}${cor > 1 ? `<b>${cor}</b>` : ''}</span>`);
     b.dataset.fecha = f;
     b.disabled = !sePuedeTocar(f, d);
-    b.setAttribute('aria-label', `${largo(f)}: ${ETIQUETAS[est]}${cor ? `, ${textoCorazones(cor)}` : ''}`);
-    frag.append(b);
-  }
-  const grid = $('cal-grid');
-  grid.replaceChildren(frag);
-
+    b.setAttribute('aria-label', `${largo(f)}: ${ETIQUETAS[est]}`);
+    return b;
+  }));
   $('mes-sig').disabled = diffDias(primero, d.hoy) > 40;
   $('mes-ant').disabled = diffDias(d.hoy, primero) > 365;
-
-  if (direccion && !reducir.matches) {
-    grid.animate(
-      [{ opacity: 0, transform: `translateX(${direccion * 18}px)` }, { opacity: 1, transform: 'none' }],
-      { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
-    );
-  }
-}
-
-function cambiarMes(delta) {
-  const [y, m] = mesVisto.split('-').map(Number);
-  mesVisto = new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
-  pintarCalendario(delta);
+  animarMes(grid, direccion);
 }
 
 // ---------- Animación al registrar ----------
@@ -335,28 +382,19 @@ $('btn-tomar').addEventListener('click', () => {
   if (!derivar().deHoy) marcar(datos.hoy, true);
 });
 $('deshacer').addEventListener('click', () => marcar(datos.hoy, false));
-$('mes-ant').addEventListener('click', () => cambiarMes(-1));
-$('mes-sig').addEventListener('click', () => cambiarMes(1));
-
-// Deslizar el historial hacia los lados para cambiar de mes.
-{
-  const cal = document.querySelector('.historial');
-  let x0 = null, y0 = 0;
-  cal.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; });
-  cal.addEventListener('pointerup', (e) => {
-    if (x0 === null) return;
-    const dx = e.clientX - x0, dy = e.clientY - y0;
-    x0 = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      if (!$(dx < 0 ? 'mes-sig' : 'mes-ant').disabled) cambiarMes(dx < 0 ? 1 : -1);
-    }
-  });
-  cal.addEventListener('pointercancel', () => { x0 = null; });
-}
+deslizarMeses($('cal-grid').closest('.historial'), $('mes-ant'), $('mes-sig'), (delta) => {
+  mesVisto = mesMas(mesVisto, delta);
+  pintarCalendario(delta);
+});
 
 // ---------- Hojas ----------
 function abrirHoja(hoja) {
+  // showModal enfoca el panel (autofocus); se vuelve a enfocar sin desplazar nada por si
+  // el navegador ignoró el autofocus, y el panel empieza arriba.
   hoja.showModal();
+  const panel = hoja.querySelector('.hoja-panel');
+  panel.scrollTop = 0;
+  panel.focus({ preventScroll: true });
   requestAnimationFrame(() => requestAnimationFrame(() => hoja.classList.add('abierta')));
 }
 function cerrarHoja(hoja) {
@@ -401,7 +439,6 @@ function abrirDia(f) {
   const nivel = d.colicos.get(f);
   $('dia-colicos').hidden = nivel === undefined;
   if (nivel !== undefined) $('dia-colicos').querySelector('span').textContent = `Cólicos: ${NIVELES[nivel]}`;
-  pintarContadorCorazones($('dia-cor-contador'), $('dia-cor-num'), f);
   abrirHoja($('hoja-dia'));
 }
 
@@ -428,11 +465,16 @@ function corazonesDe(f) {
   return (datos.corazones || []).find((c) => c.fecha === f)?.cantidad ?? 0;
 }
 
-function corazonesDelMes(mes) {
+/** Corazones por día: lo guardado más lo que aún está pendiente. */
+function corazonesPorDia() {
   const porDia = new Map((datos.corazones || []).map((c) => [c.fecha, c.cantidad]));
   for (const [f, n] of corazonesPendientes) porDia.set(f, n);
+  return porDia;
+}
+
+function sumaCorazones(prefijo) {
   let total = 0;
-  for (const [f, n] of porDia) if (f.startsWith(mes)) total += n;
+  for (const [f, n] of corazonesPorDia()) if (f.startsWith(prefijo)) total += n;
   return total;
 }
 
@@ -443,22 +485,70 @@ function pintarContadorCorazones(contador, salida, f) {
   contador.classList.toggle('vacio', n === 0);
   contador.querySelector('[data-paso="-1"]').disabled = n <= 0;
   contador.querySelector('[data-paso="1"]').disabled = n >= MAX_CORAZONES;
+  const unidad = contador.querySelector('small');
+  if (unidad) unidad.textContent = n === 1 ? 'corazón' : 'corazones';
 }
 
-function pintarCorazones() {
+let mesCorazones = null; // 'YYYY-MM' del historial de corazones
+
+function pintarCorazones(direccion = 0) {
   const { hoy } = datos;
+  $('cor-fecha').textContent = `Hoy · ${largo(hoy)}`;
   pintarContadorCorazones($('cor-contador'), $('cor-num'), hoy);
-  const total = corazonesDelMes(hoy.slice(0, 7));
-  const mes = fmtNombreMes.format(aDate(hoy));
-  $('cor-nota').textContent = total
-    ? `${textoCorazones(total)} en ${mes}. Para otro día, tócalo en el historial.`
-    : 'Para ponerlos en otro día, tócalo en el historial.';
+  $('cor-nota').textContent = `Cada vez que pones uno, le llega a ${datos.nombreEl}.`;
+
+  const mes = hoy.slice(0, 7);
+  const pasado = mesMas(mes, -1);
+  $('cs-mes').textContent = sumaCorazones(mes);
+  $('cs-pasado').textContent = sumaCorazones(pasado);
+  $('cs-pasado-lbl').textContent = `en ${fmtNombreMes.format(aDate(`${pasado}-01`))}`;
+  $('cs-anio').textContent = sumaCorazones(hoy.slice(0, 4));
+  $('cs-anio-lbl').textContent = `en ${hoy.slice(0, 4)}`;
+
+  // Historial de corazones
+  const d = derivar();
+  mesCorazones ??= mes;
+  const primero = `${mesCorazones}-01`;
+  $('cc-titulo').textContent = fmtMes.format(aDate(primero)).replace(' de ', ' ');
+  const grid = $('cc-grid');
+  grid.replaceChildren(celdasDelMes(mesCorazones, (f, numero) => {
+    const n = corazonesDe(f);
+    const b = document.createElement('button');
+    b.className = `dia cor-dia${n ? ' con' : ''}${f === hoy ? ' hoy' : ''}${f > hoy ? ' futuro' : ''}`;
+    b.textContent = numero;
+    if (n) b.insertAdjacentHTML('beforeend', `<span class="dia-cor">${svg('i-corazon', 'i i-lleno')}${n > 1 ? `<b>${n}</b>` : ''}</span>`);
+    b.dataset.fecha = f;
+    b.disabled = !sePuedeTocar(f, d);
+    b.setAttribute('aria-label', `${largo(f)}: ${n ? textoCorazones(n) : 'sin corazones'}`);
+    return b;
+  }));
+  $('cc-sig').disabled = mesCorazones >= mes;
+  $('cc-ant').disabled = diffDias(hoy, primero) > 365;
+  animarMes(grid, direccion);
 }
+
+deslizarMeses($('historial-corazones'), $('cc-ant'), $('cc-sig'), (delta) => {
+  mesCorazones = mesMas(mesCorazones, delta);
+  pintarCorazones(delta);
+});
+
+let diaCorazones = null;
+function abrirDiaCorazones(f) {
+  diaCorazones = f;
+  $('hc-titulo').textContent = f === datos.hoy ? `Hoy, ${largo(f)}` : largo(f);
+  $('hc-texto').textContent = `Si pones más, a ${datos.nombreEl} le llega un WhatsApp.`;
+  pintarContadorCorazones($('hc-contador'), $('hc-num'), f);
+  abrirHoja($('hoja-corazones'));
+}
+
+$('cc-grid').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-fecha]');
+  if (b && !b.disabled) abrirDiaCorazones(b.dataset.fecha);
+});
 
 function repintarCorazones(f) {
   pintarCorazones();
-  pintarCalendario();
-  if ($('hoja-dia').open && diaAbierto === f) pintarContadorCorazones($('dia-cor-contador'), $('dia-cor-num'), f);
+  if ($('hoja-corazones').open && diaCorazones === f) pintarContadorCorazones($('hc-contador'), $('hc-num'), f);
 }
 
 /** Un corazón sale flotando del botón. */
@@ -541,7 +631,7 @@ function guardarCorazonesPendientes(opciones) {
   for (const f of [...corazonesPendientes.keys()]) guardarCorazones(f, opciones);
 }
 
-for (const id of ['cor-contador', 'dia-cor-contador']) {
+for (const id of ['cor-contador', 'hc-contador']) {
   $(id).addEventListener('click', (e) => {
     const b = e.target.closest('[data-paso]');
     if (b && !b.disabled) cambiarCorazones($(id).dataset.fecha, Number(b.dataset.paso), b);
@@ -720,6 +810,19 @@ formAj.addEventListener('submit', async (e) => {
     else if (e.key === 'Backspace') tecla('borrar');
   });
 }
+
+// ---------- Pestañas ----------
+$('pestanas').addEventListener('click', (e) => {
+  const tab = e.target.closest('[role="tab"]');
+  if (tab) verVista(tab.dataset.vista);
+});
+$('pestanas').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const otra = vistaActual === 'pastilla' ? 'corazones' : 'pastilla';
+  verVista(otra);
+  $(`tab-${otra}`).focus();
+});
+verVista(vistaActual, { animar: false });
 
 // ---------- Arranque ----------
 let version = null;
