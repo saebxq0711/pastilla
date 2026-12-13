@@ -78,7 +78,17 @@
         </button>
       </header>
 
-      <section class="blister entra" style="--i:1" aria-labelledby="bl-titulo">
+      <nav class="pestanas entra" style="--i:1" id="pestanas" role="tablist" aria-label="Secciones" data-vista="pastilla">
+        <button role="tab" id="tab-pastilla" aria-selected="true" aria-controls="vista-pastilla" data-vista="pastilla">
+          <svg class="i"><use href="#i-pastilla"/></svg>Pastilla
+        </button>
+        <button role="tab" id="tab-corazones" aria-selected="false" aria-controls="vista-corazones" data-vista="corazones" tabindex="-1">
+          <svg class="i"><use href="#i-corazon"/></svg>Corazones
+        </button>
+      </nav>
+
+      <div class="vista" id="vista-pastilla" role="tabpanel" aria-labelledby="tab-pastilla">
+      <section class="blister entra" style="--i:2" aria-labelledby="bl-titulo">
         <div class="blister-cabecera">
           <div>
             <p class="etiqueta">Blister actual</p>
@@ -93,7 +103,7 @@
         <p class="blister-estado" id="blister-estado"><svg class="i" id="estado-icono"><use href="#i-campana"/></svg><span id="estado-texto"></span></p>
       </section>
 
-      <button class="aviso entra" style="--i:2" id="aviso-blister" hidden>
+      <button class="aviso entra" style="--i:3" id="aviso-blister" hidden>
         <span class="aviso-ic"><svg class="i"><use href="#i-calendario"/></svg></span>
         <span class="aviso-cuerpo">
           <b>¿En qué vas de tu Bellaface?</b>
@@ -102,14 +112,14 @@
         <svg class="i aviso-flecha"><use href="#i-der"/></svg>
       </button>
 
-      <div class="stats entra" style="--i:2">
+      <div class="stats entra" style="--i:3">
         <div class="stat"><span class="stat-ic"><svg class="i"><use href="#i-racha"/></svg></span><b class="stat-num" id="st-racha">0</b><span class="stat-lbl" id="st-racha-lbl">días seguidos</span></div>
         <div class="stat"><span class="stat-ic"><svg class="i"><use href="#i-calendario"/></svg></span><b class="stat-num" id="st-mes">—</b><span class="stat-lbl">este mes</span></div>
         <div class="stat"><span class="stat-ic"><svg class="i"><use href="#i-reloj"/></svg></span><b class="stat-num" id="st-hora">—</b><span class="stat-lbl">hora habitual</span></div>
       </div>
 
       <!-- Cerca del descanso: ¿tiene cólicos? La respuesta le llega a él. -->
-      <section class="tarjeta colicos entra" style="--i:3" id="colicos" hidden aria-labelledby="col-titulo">
+      <section class="tarjeta colicos entra" style="--i:4" id="colicos" hidden aria-labelledby="col-titulo">
         <div class="tarjeta-cabecera">
           <span class="tarjeta-ic"><svg class="i"><use href="#i-gota"/></svg></span>
           <div>
@@ -123,23 +133,6 @@
           <button aria-pressed="false" data-nivel="2">Fuertes</button>
         </div>
         <p class="tarjeta-nota" id="col-nota"></p>
-      </section>
-
-      <!-- Corazones de hoy; los de otros días se ponen desde el historial. -->
-      <section class="tarjeta corazones entra" style="--i:3" aria-labelledby="cor-titulo">
-        <div class="tarjeta-cabecera">
-          <span class="tarjeta-ic"><svg class="i"><use href="#i-corazon"/></svg></span>
-          <div class="cor-texto">
-            <p class="etiqueta">Corazones</p>
-            <h2 id="cor-titulo">Hoy</h2>
-          </div>
-          <div class="contador contador--corazon" role="group" aria-label="Corazones de hoy" id="cor-contador">
-            <button type="button" class="contador-btn" data-paso="-1" aria-label="Quitar un corazón"><svg class="i"><use href="#i-menos"/></svg></button>
-            <output class="cor-num" id="cor-num" aria-live="polite">0</output>
-            <button type="button" class="contador-btn contador-btn--corazon" data-paso="1" aria-label="Poner un corazón"><svg class="i i-lleno"><use href="#i-corazon"/></svg></button>
-          </div>
-        </div>
-        <p class="tarjeta-nota" id="cor-nota"></p>
       </section>
 
       <section class="historial entra" style="--i:4" aria-labelledby="cal-titulo">
@@ -161,11 +154,49 @@
           <li><i class="ley ley-tomada"></i>Tomada</li>
           <li><i class="ley ley-olvidada"></i>No tomada</li>
           <li><i class="ley ley-descanso"></i>Descanso</li>
-          <li><svg class="ley-corazon"><use href="#i-corazon"/></svg>Corazones</li>
         </ul>
       </section>
 
       <p class="pie" id="pie"></p>
+      </div>
+
+      <!-- Corazones: página aparte -->
+      <div class="vista" id="vista-corazones" role="tabpanel" aria-labelledby="tab-corazones" hidden>
+        <section class="corazon-hoy" aria-labelledby="cor-titulo">
+          <p class="etiqueta" id="cor-fecha">Hoy</p>
+          <h2 class="sr" id="cor-titulo">Corazones de hoy</h2>
+          <div class="contador contador--corazon contador--grande" role="group" aria-label="Corazones de hoy" id="cor-contador">
+            <button type="button" class="contador-btn" data-paso="-1" aria-label="Quitar un corazón"><svg class="i"><use href="#i-menos"/></svg></button>
+            <span class="cor-valor"><output class="cor-num" id="cor-num" aria-live="polite">0</output><small id="cor-unidad">corazones</small></span>
+            <button type="button" class="contador-btn contador-btn--corazon" data-paso="1" aria-label="Poner un corazón"><svg class="i i-lleno"><use href="#i-corazon"/></svg></button>
+          </div>
+          <p class="tarjeta-nota" id="cor-nota"></p>
+        </section>
+
+        <div class="stats">
+          <div class="stat"><span class="stat-ic"><svg class="i"><use href="#i-corazon"/></svg></span><b class="stat-num" id="cs-mes">0</b><span class="stat-lbl">este mes</span></div>
+          <div class="stat"><span class="stat-ic"><svg class="i"><use href="#i-calendario"/></svg></span><b class="stat-num" id="cs-pasado">0</b><span class="stat-lbl" id="cs-pasado-lbl">mes pasado</span></div>
+          <div class="stat"><span class="stat-ic"><svg class="i"><use href="#i-racha"/></svg></span><b class="stat-num" id="cs-anio">0</b><span class="stat-lbl" id="cs-anio-lbl">este año</span></div>
+        </div>
+
+        <section class="historial" id="historial-corazones" aria-labelledby="cc-titulo">
+          <div class="cal-cabecera">
+            <div>
+              <p class="etiqueta">Historial de corazones</p>
+              <h2 id="cc-titulo"></h2>
+            </div>
+            <div class="cal-nav">
+              <button class="icono-btn" id="cc-ant" aria-label="Mes anterior"><svg class="i"><use href="#i-izq"/></svg></button>
+              <button class="icono-btn" id="cc-sig" aria-label="Mes siguiente"><svg class="i"><use href="#i-der"/></svg></button>
+            </div>
+          </div>
+          <div class="cal-semana" aria-hidden="true">
+            <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+          </div>
+          <div class="cal-grid" id="cc-grid"></div>
+          <p class="cal-ayuda">Toca un día de los últimos dos meses para ponerle corazones.</p>
+        </section>
+      </div>
     </section>
   </main>
 
@@ -192,20 +223,12 @@
 
   <dialog class="hoja" id="hoja-dia" aria-labelledby="dia-titulo">
     <div class="hoja-fondo" data-cerrar></div>
-    <div class="hoja-panel">
+    <div class="hoja-panel" tabindex="-1" autofocus>
       <span class="hoja-asa" aria-hidden="true"></span>
       <p class="hoja-chip" id="dia-chip"><svg class="i"><use href="#i-check-circulo"/></svg><span></span></p>
       <h2 id="dia-titulo"></h2>
       <p class="hoja-texto" id="dia-texto"></p>
       <p class="hoja-colicos" id="dia-colicos" hidden><svg class="i"><use href="#i-gota"/></svg><span></span></p>
-      <div class="hoja-corazones" id="dia-corazones">
-        <span class="hoja-corazones-texto"><svg class="i i-lleno"><use href="#i-corazon"/></svg><b>Corazones</b></span>
-        <div class="contador contador--corazon contador--chico" id="dia-cor-contador" role="group" aria-label="Corazones de ese día">
-          <button type="button" class="contador-btn" data-paso="-1" aria-label="Quitar un corazón"><svg class="i"><use href="#i-menos"/></svg></button>
-          <output class="cor-num" id="dia-cor-num" aria-live="polite">0</output>
-          <button type="button" class="contador-btn contador-btn--corazon" data-paso="1" aria-label="Poner un corazón"><svg class="i i-lleno"><use href="#i-corazon"/></svg></button>
-        </div>
-      </div>
       <div class="hoja-acciones">
         <button class="btn btn-primario" id="dia-si"><svg class="i"><use href="#i-check"/></svg>Sí, me la tomé</button>
         <button class="btn btn-suave" id="dia-no"><svg class="i"><use href="#i-deshacer"/></svg>Quitar el registro</button>
@@ -214,9 +237,27 @@
     </div>
   </dialog>
 
+  <dialog class="hoja" id="hoja-corazones" aria-labelledby="hc-titulo">
+    <div class="hoja-fondo" data-cerrar></div>
+    <div class="hoja-panel" tabindex="-1" autofocus>
+      <span class="hoja-asa" aria-hidden="true"></span>
+      <p class="etiqueta">Corazones</p>
+      <h2 id="hc-titulo"></h2>
+      <p class="hoja-texto" id="hc-texto"></p>
+      <div class="contador contador--corazon contador--grande" id="hc-contador" role="group" aria-label="Corazones de ese día">
+        <button type="button" class="contador-btn" data-paso="-1" aria-label="Quitar un corazón"><svg class="i"><use href="#i-menos"/></svg></button>
+        <span class="cor-valor"><output class="cor-num" id="hc-num" aria-live="polite">0</output><small id="hc-unidad">corazones</small></span>
+        <button type="button" class="contador-btn contador-btn--corazon" data-paso="1" aria-label="Poner un corazón"><svg class="i i-lleno"><use href="#i-corazon"/></svg></button>
+      </div>
+      <div class="hoja-acciones">
+        <button class="btn btn-fantasma" data-cerrar>Listo</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="hoja" id="hoja-ajustes" aria-labelledby="aj-titulo">
     <div class="hoja-fondo" data-cerrar></div>
-    <form class="hoja-panel" id="form-ajustes">
+    <form class="hoja-panel" id="form-ajustes" tabindex="-1" autofocus>
       <span class="hoja-asa" aria-hidden="true"></span>
       <p class="etiqueta">Bellaface · 21 + 7 de descanso</p>
       <h2 id="aj-titulo">¿En qué vas hoy?</h2>

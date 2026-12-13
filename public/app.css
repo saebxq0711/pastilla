@@ -22,6 +22,7 @@
   --domo-sombra: rgba(42, 14, 28, 0.16);
   --sombra: 0 1px 2px rgba(42, 14, 28, 0.04), 0 12px 32px rgba(42, 14, 28, 0.07);
   --boton: linear-gradient(135deg, #d9466f 0%, #b4234f 55%, #8e1a3f 100%);
+  --pestana: #ffffff;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -56,6 +57,7 @@
     --domo-sombra: rgba(0, 0, 0, 0.5);
     --sombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.35);
     --boton: linear-gradient(135deg, #f27a9c 0%, #d9466f 55%, #b4234f 100%);
+    --pestana: #3a2a32;
     color-scheme: dark;
   }
 }
@@ -69,6 +71,7 @@
   --domo-sombra: rgba(0, 0, 0, 0.5);
   --sombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.35);
   --boton: linear-gradient(135deg, #f27a9c 0%, #d9466f 55%, #b4234f 100%);
+  --pestana: #3a2a32;
   color-scheme: dark;
 }
 
@@ -201,6 +204,40 @@ em { font-style: italic; font-weight: 500; color: var(--acento); }
 }
 .icono-btn:active { transform: scale(0.92); }
 .icono-btn:disabled { opacity: 0.35; }
+
+/* ---------- Pestañas: pastilla / corazones ---------- */
+.pestanas {
+  position: relative;
+  display: grid; grid-template-columns: 1fr 1fr;
+  margin: -4px 0 16px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  box-shadow: inset 0 0 0 1px var(--linea);
+}
+.pestanas::before { /* la pastilla blanca que se desliza bajo la pestaña activa */
+  content: "";
+  position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: var(--pestana);
+  box-shadow: 0 1px 2px rgba(42, 14, 28, 0.08), 0 4px 12px rgba(42, 14, 28, 0.06);
+  transition: transform 320ms var(--ease-out);
+}
+.pestanas[data-vista="corazones"]::before { transform: translateX(100%); }
+.pestanas button {
+  position: relative;
+  height: 42px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 999px;
+  font-size: 15px; font-weight: 650;
+  color: var(--tinta-2);
+  transition: color 200ms ease;
+}
+.pestanas button .i { width: 18px; height: 18px; }
+.pestanas button[aria-selected="true"] { color: var(--acento); }
+.oculto { visibility: hidden; }
+body[data-vista="corazones"] .app { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 32px); }
 
 /* ---------- Blister ---------- */
 .blister {
@@ -432,18 +469,43 @@ em { font-style: italic; font-weight: 500; color: var(--acento); }
   transition: color 180ms ease;
 }
 .contador--corazon.vacio .cor-num { color: var(--tinta-3); }
-.contador--chico { background: var(--superficie); }
+
+/* Página de corazones: los de hoy, grandes */
+.corazon-hoy {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 20px 16px 18px;
+  border-radius: 28px;
+  background: var(--superficie);
+  box-shadow: var(--sombra), inset 0 0 0 1px var(--linea);
+  text-align: center;
+}
+.corazon-hoy .tarjeta-nota { margin-top: 14px; }
+.contador--grande {
+  width: 100%; max-width: 320px;
+  margin-top: 14px;
+  padding: 8px;
+  border-radius: 24px;
+  justify-content: space-between;
+}
+.contador--grande .contador-btn { width: 64px; height: 64px; border-radius: 20px; }
+.contador--grande .contador-btn .i { width: 24px; height: 24px; }
+.contador--grande .contador-btn--corazon .i { width: 26px; height: 26px; }
+.cor-valor { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.contador--grande .cor-num { font-size: 52px; min-width: 0; }
+.cor-valor small { margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--tinta-2); }
+.hoja .contador--grande { align-self: center; margin: 0 0 18px; }
+
+/* Historial de corazones */
+.dia.cor-dia.con { background: var(--acento-suave); color: var(--acento); font-weight: 700; }
+.dia.cor-dia.futuro { color: var(--tinta-3); font-weight: 500; }
+.dia.cor-dia.hoy { box-shadow: inset 0 0 0 2px var(--acento); color: var(--acento); }
+.dia.cor-dia:disabled:not(.con):not(.hoy) { color: var(--tinta-3); }
+.cal-ayuda { margin: 14px 4px 0; text-align: center; font-size: 13px; font-weight: 550; color: var(--tinta-3); }
 
 /* Corazón que sale flotando al tocar + */
 .corazon-vuela { position: fixed; z-index: 30; width: 20px; height: 20px; margin: -10px 0 0 -10px; color: var(--acento); pointer-events: none; will-change: transform, opacity; }
 .corazon-vuela .i { width: 20px; height: 20px; }
 
-/* Pantallas muy angostas: el contador necesita el espacio del ícono */
-@media (max-width: 360px) {
-  .corazones .tarjeta-ic { display: none; }
-  .contador--corazon .contador-btn { width: 38px; height: 38px; }
-  .cor-num { min-width: 28px; }
-}
 
 /* ---------- Historial ---------- */
 .historial {
@@ -504,7 +566,6 @@ em { font-style: italic; font-weight: 500; color: var(--acento); }
 .ley-tomada { background: var(--acento); }
 .ley-olvidada { box-shadow: inset 0 0 0 1.5px var(--falta); }
 .ley-descanso { box-shadow: inset 0 0 0 1.5px var(--descanso); }
-.ley-corazon { width: 11px; height: 11px; fill: var(--acento); }
 
 .pie { text-align: center; color: var(--tinta-3); font-size: 13px; font-weight: 550; margin: 18px 0 0; }
 
@@ -592,9 +653,14 @@ em { font-style: italic; font-weight: 500; color: var(--acento); }
   max-width: none; max-height: none;
   margin: 0; padding: 0; border: 0;
   background: transparent;
-  overflow: hidden;
+  /* clip y no hidden: con hidden el navegador puede desplazar el diálogo al enfocar algo
+     del panel mientras entra, y el panel brinca en vez de deslizarse. */
+  overflow: clip;
   color: var(--tinta);
 }
+/* Con una hoja abierta, la página de atrás no se mueve */
+html:has(.hoja[open]) { overflow: hidden; }
+.hoja-panel:focus { outline: none; }
 .hoja::backdrop { background: transparent; }
 .hoja-fondo {
   position: absolute; inset: 0;
@@ -637,15 +703,6 @@ em { font-style: italic; font-weight: 500; color: var(--acento); }
 .hoja-acciones { display: grid; gap: 8px; margin-top: 4px; }
 .hoja-colicos { display: flex; align-items: center; gap: 8px; margin: -8px 0 16px; font-size: 14.5px; font-weight: 600; color: var(--tinta-2); }
 .hoja-colicos .i { width: 17px; height: 17px; color: var(--acento); }
-.hoja-corazones {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  margin: 0 0 16px; padding: 8px 8px 8px 16px;
-  border-radius: 20px;
-  background: var(--superficie-2);
-}
-.hoja-corazones-texto { display: flex; align-items: center; gap: 8px; font-size: 16px; }
-.hoja-corazones-texto .i { width: 18px; height: 18px; color: var(--acento); }
-.hoja-corazones-texto b { font-weight: 650; }
 
 .btn {
   height: 56px;
@@ -746,7 +803,7 @@ em { font-style: italic; font-weight: 500; color: var(--acento); }
 .toast.error .i { color: var(--falta); }
 .toast.visible { opacity: 1; transform: translate(-50%, 0); }
 
-.haptico { position: fixed; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.haptico { position: fixed; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
 
 /* ---------- Puntero fino (computador) ---------- */
 @media (hover: hover) and (pointer: fine) {
