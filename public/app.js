@@ -1,9 +1,12 @@
-import { sumarDias, diffDias, esDescanso, diaDelBlister, fechasDelBlister, racha, mejorRacha, ACTIVAS } from './ciclo.js';
+import {
+  sumarDias, diffDias, esDescanso, diaDelBlister, fechasDelBlister, racha, mejorRacha, preguntarColicos, ACTIVAS,
+} from './ciclo.js';
 
 const $ = (id) => document.getElementById(id);
 const ZONA = 'America/Bogota';
 const reducir = matchMedia('(prefers-reduced-motion: reduce)');
 const DIAS_ATRAS = 62;
+const MAX_CORAZONES = 20;
 
 let datos = null;    // última respuesta de /api/estado
 let mesVisto = null; // 'YYYY-MM'
@@ -16,6 +19,7 @@ const fmtHM = new Intl.DateTimeFormat('en-GB', { timeZone: ZONA, hour: '2-digit'
 const fmtLargo = new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
 const fmtMes = new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', month: 'long', year: 'numeric' });
 const fmtDiaSemana = new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', weekday: 'narrow' });
+const fmtNombreMes = new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', month: 'long' });
 
 const aDate = (f) => new Date(`${f}T00:00:00Z`);
 const largo = (f) => fmtLargo.format(aDate(f)).replace(',', '');
@@ -31,10 +35,10 @@ const cuando = (f, hoy) => (diffDias(f, hoy) === 1 ? 'mañana' : `el ${largo(f)}
 const svg = (id, clase = 'i') => `<svg class="${clase}"><use href="#${id}"/></svg>`;
 
 // ---------- Red ----------
-async function api(ruta, cuerpo) {
+async function api(ruta, cuerpo, { keepalive = false } = {}) {
   const r = await fetch(`/api/${ruta}`, cuerpo === undefined
     ? { credentials: 'same-origin' }
-    : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+    : { method: 'POST', credentials: 'same-origin', keepalive, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
   const json = await r.json().catch(() => ({}));
   if (r.status === 401 && ruta !== 'login') { mostrar('login'); throw new Error('sesion'); }
   if (!r.ok) throw new Error(json.error || 'No se pudo conectar');
@@ -69,7 +73,12 @@ function mostrar(vista) {
 function derivar() {
   const { hoy, ajustes, tomas } = datos;
   const tomadas = new Set(tomas.map((t) => t.fecha));
-  return { hoy, ajustes, tomas, tomadas, deHoy: tomas.find((t) => t.fecha === hoy), descansoHoy: esDescanso(hoy, ajustes) };
+  const colicos = new Map((datos.colicos || []).map((c) => [c.fecha, c.nivel]));
+  return {
+    hoy, ajustes, tomas, tomadas, colicos,
+    deHoy: tomas.find((t) => t.fecha === hoy),
+    descansoHoy: esDescanso(hoy, ajustes),
+  };
 }
 
 function estadoDia(f, d) {
@@ -98,7 +107,7 @@ function pintar() {
   const h = Math.floor(ahora / 60);
   $('saludo').textContent = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
   $('nombre').textContent = datos.nombre;
-  $('info-el').textContent = datos.nombreEl;
+  for (const el of document.querySelectorAll('.info-el')) el.textContent = datos.nombreEl;
 
   const r = racha(d.tomadas, d.hoy, d.ajustes, d.ajustes.inicioRegistro);
   const diaBl = diaDelBlister(d.hoy, d.ajustes);
@@ -162,6 +171,8 @@ function pintar() {
   $('pie').textContent = mejor > 1 ? `Mejor racha: ${mejor} días` : '';
 
   pintarBlister(d);
+  pintarColicos(d);
+  pintarCorazones();
   pintarCalendario();
 }
 
@@ -209,12 +220,14 @@ function pintarCalendario(direccion = 0) {
   for (let n = 1; n <= diasMes; n++) {
     const f = `${mesVisto}-${String(n).padStart(2, '0')}`;
     const est = estadoDia(f, d);
+    const cor = corazonesDe(f);
     const b = document.createElement('button');
     b.className = `dia ${est}${f === d.hoy ? ' hoy' : ''}`;
     b.textContent = n;
+    if (cor) b.insertAdjacentHTML('beforeend', `<span class="dia-cor">${svg('i-corazon', 'i i-lleno')}${cor > 1 ? `<b>${cor}</b>` : ''}</span>`);
     b.dataset.fecha = f;
     b.disabled = !sePuedeTocar(f, d);
-    b.setAttribute('aria-label', `${largo(f)}: ${ETIQUETAS[est]}`);
+    b.setAttribute('aria-label', `${largo(f)}: ${ETIQUETAS[est]}${cor ? `, ${textoCorazones(cor)}` : ''}`);
     frag.append(b);
   }
   const grid = $('cal-grid');
@@ -385,6 +398,10 @@ function abrirDia(f) {
       : 'Si te la tomaste y no la registraste, márcala aquí.';
   $('dia-si').hidden = est === 'tomada';
   $('dia-no').hidden = est !== 'tomada';
+  const nivel = d.colicos.get(f);
+  $('dia-colicos').hidden = nivel === undefined;
+  if (nivel !== undefined) $('dia-colicos').querySelector('span').textContent = `Cólicos: ${NIVELES[nivel]}`;
+  pintarContadorCorazones($('dia-cor-contador'), $('dia-cor-num'), f);
   abrirHoja($('hoja-dia'));
 }
 
@@ -396,6 +413,192 @@ for (const id of ['cal-grid', 'lamina-grid']) {
 }
 $('dia-si').addEventListener('click', () => { cerrarHoja($('hoja-dia')); marcar(diaAbierto, true); });
 $('dia-no').addEventListener('click', () => { cerrarHoja($('hoja-dia')); marcar(diaAbierto, false); });
+
+// ---------- Corazones ----------
+// Cada toque cambia el número al instante y se guarda un momento después del último:
+// así, varios toques seguidos son un solo WhatsApp para él.
+const ESPERA_CORAZONES = 1200;
+const corazonesPendientes = new Map(); // fecha -> cantidad que aún no se ha guardado
+const relojesCorazones = new Map();
+
+const textoCorazones = (n) => (n === 1 ? '1 corazón' : `${n} corazones`);
+
+function corazonesDe(f) {
+  if (corazonesPendientes.has(f)) return corazonesPendientes.get(f);
+  return (datos.corazones || []).find((c) => c.fecha === f)?.cantidad ?? 0;
+}
+
+function corazonesDelMes(mes) {
+  const porDia = new Map((datos.corazones || []).map((c) => [c.fecha, c.cantidad]));
+  for (const [f, n] of corazonesPendientes) porDia.set(f, n);
+  let total = 0;
+  for (const [f, n] of porDia) if (f.startsWith(mes)) total += n;
+  return total;
+}
+
+function pintarContadorCorazones(contador, salida, f) {
+  const n = corazonesDe(f);
+  salida.textContent = n;
+  contador.dataset.fecha = f;
+  contador.classList.toggle('vacio', n === 0);
+  contador.querySelector('[data-paso="-1"]').disabled = n <= 0;
+  contador.querySelector('[data-paso="1"]').disabled = n >= MAX_CORAZONES;
+}
+
+function pintarCorazones() {
+  const { hoy } = datos;
+  pintarContadorCorazones($('cor-contador'), $('cor-num'), hoy);
+  const total = corazonesDelMes(hoy.slice(0, 7));
+  const mes = fmtNombreMes.format(aDate(hoy));
+  $('cor-nota').textContent = total
+    ? `${textoCorazones(total)} en ${mes}. Para otro día, tócalo en el historial.`
+    : 'Para ponerlos en otro día, tócalo en el historial.';
+}
+
+function repintarCorazones(f) {
+  pintarCorazones();
+  pintarCalendario();
+  if ($('hoja-dia').open && diaAbierto === f) pintarContadorCorazones($('dia-cor-contador'), $('dia-cor-num'), f);
+}
+
+/** Un corazón sale flotando del botón. */
+function latido(boton) {
+  if (reducir.matches) return;
+  boton.animate(
+    [{ transform: 'scale(1)' }, { transform: 'scale(1.18)', offset: 0.35 }, { transform: 'scale(1)' }],
+    { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+  );
+  const caja = boton.getBoundingClientRect();
+  const h = document.createElement('span');
+  h.className = 'corazon-vuela';
+  h.innerHTML = svg('i-corazon', 'i i-lleno');
+  h.style.left = `${caja.left + caja.width / 2}px`;
+  h.style.top = `${caja.top}px`;
+  document.body.append(h);
+  const dx = (Math.random() - 0.5) * 28;
+  h.animate(
+    [
+      { transform: 'translate(0, 0) scale(0.6)', opacity: 0 },
+      { transform: `translate(${dx * 0.4}px, -18px) scale(1.1)`, opacity: 1, offset: 0.3 },
+      { transform: `translate(${dx}px, -58px) scale(0.9)`, opacity: 0 },
+    ],
+    { duration: 720, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+  ).finished.then(() => h.remove());
+}
+
+function cambiarCorazones(f, paso, boton) {
+  const actual = corazonesDe(f);
+  const n = Math.min(MAX_CORAZONES, Math.max(0, actual + paso));
+  if (n === actual) return;
+  corazonesPendientes.set(f, n);
+  if (paso > 0) {
+    haptico();
+    latido(boton);
+  }
+  repintarCorazones(f);
+  clearTimeout(relojesCorazones.get(f));
+  relojesCorazones.set(f, setTimeout(() => guardarCorazones(f), ESPERA_CORAZONES));
+}
+
+const enVuelo = new Set(); // fechas con un guardado en camino: uno a la vez por día
+const corazonesGuardados = (f) => (datos.corazones || []).find((c) => c.fecha === f)?.cantidad ?? 0;
+
+async function guardarCorazones(f, opciones) {
+  clearTimeout(relojesCorazones.get(f));
+  relojesCorazones.delete(f);
+  // Si ya va uno en camino, este se guarda cuando ese termine (ver finally).
+  if (enVuelo.has(f) || !corazonesPendientes.has(f)) return;
+  const cantidad = corazonesPendientes.get(f);
+  const antes = corazonesGuardados(f);
+  if (cantidad === antes) {
+    corazonesPendientes.delete(f);
+    return;
+  }
+  enVuelo.add(f);
+  let sinSesion = false;
+  try {
+    const r = await api('corazones', { fecha: f, cantidad }, opciones);
+    // Si siguió tocando mientras se guardaba, lo nuevo sigue pendiente.
+    if (corazonesPendientes.get(f) === cantidad) corazonesPendientes.delete(f);
+    datos = { ...datos, corazones: r.corazones };
+    if (cantidad > antes) toast(`Le avisamos a ${datos.nombreEl}`);
+  } catch (err) {
+    // Sin sesión se queda pendiente y se guarda al volver a entrar (ver cargar).
+    sinSesion = err.message === 'sesion';
+    if (!sinSesion) {
+      if (corazonesPendientes.get(f) === cantidad) corazonesPendientes.delete(f);
+      toastError(err);
+    }
+  } finally {
+    enVuelo.delete(f);
+    repintarCorazones(f);
+    if (!sinSesion && corazonesPendientes.has(f) && !relojesCorazones.has(f)) guardarCorazones(f);
+  }
+}
+
+/** Guarda ya lo que esté pendiente (al volver a entrar o al salir de la app). */
+function guardarCorazonesPendientes(opciones) {
+  for (const f of [...corazonesPendientes.keys()]) guardarCorazones(f, opciones);
+}
+
+for (const id of ['cor-contador', 'dia-cor-contador']) {
+  $(id).addEventListener('click', (e) => {
+    const b = e.target.closest('[data-paso]');
+    if (b && !b.disabled) cambiarCorazones($(id).dataset.fecha, Number(b.dataset.paso), b);
+  });
+}
+
+// Si cierra la app justo después de tocar, lo pendiente se guarda igual.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') guardarCorazonesPendientes({ keepalive: true });
+});
+
+// ---------- Cólicos ----------
+const NIVELES = ['no', 'un poco', 'fuertes'];
+let colicoEnCurso = false;
+
+function pintarColicos(d) {
+  const preguntar = preguntarColicos(d.hoy, d.ajustes);
+  $('colicos').hidden = !preguntar;
+  if (!preguntar) return;
+  const nivel = d.colicos.get(d.hoy);
+  $('col-etiqueta').textContent = d.descansoHoy ? 'Semana de descanso' : 'Se acerca tu descanso';
+  for (const b of $('col-opciones').children) {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.nivel) === nivel));
+  }
+  $('col-nota').textContent = nivel === undefined
+    ? `Tu respuesta le llega a ${datos.nombreEl}.`
+    : `Ya le contamos a ${datos.nombreEl}. Si cambia cómo te sientes, toca otra opción.`;
+}
+
+$('col-opciones').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-nivel]');
+  if (!b || colicoEnCurso) return;
+  const nivel = Number(b.dataset.nivel);
+  const { hoy } = datos;
+  if (derivar().colicos.get(hoy) === nivel) return;
+
+  colicoEnCurso = true;
+  const previo = datos.colicos;
+  datos = { ...datos, colicos: [...(datos.colicos || []).filter((c) => c.fecha !== hoy), { fecha: hoy, nivel }] };
+  haptico();
+  pintarColicos(derivar());
+  try {
+    const r = await api('colicos', { fecha: hoy, nivel });
+    datos = { ...datos, colicos: r.colicos };
+    pintarColicos(derivar());
+    toast(`Le avisamos a ${datos.nombreEl}`);
+  } catch (err) {
+    if (err.message !== 'sesion') {
+      datos = { ...datos, colicos: previo };
+      pintarColicos(derivar());
+      toastError(err);
+      if (hoyLocal() !== hoy) cargar(); // pasó la medianoche: trae el día nuevo
+    }
+  } finally {
+    colicoEnCurso = false;
+  }
+});
 
 // ---------- Ajustes: en qué va del blister ----------
 const formAj = $('form-ajustes');
@@ -485,6 +688,11 @@ formAj.addEventListener('submit', async (e) => {
       await api('login', { pin: codigo });
       puntos.classList.add('bien');
       await cargar();
+      // Se olvida el código: si la sesión vuelve a caducar, el teclado debe empezar vacío.
+      codigo = '';
+      puntos.classList.remove('bien');
+      pintarPuntos();
+      $('pin-estado').textContent = '';
     } catch {
       $('pin-estado').textContent = 'Código incorrecto';
       puntos.classList.remove('mal');
@@ -532,6 +740,7 @@ async function cargar() {
     version = datos.version;
     mostrar('inicio');
     pintar();
+    guardarCorazonesPendientes();
   } catch (err) {
     if (err.message !== 'sesion') toastError(err);
   }

@@ -12,6 +12,11 @@ export function sumarDias(fecha, n) {
   return new Date(aUTC(fecha) + n * DIA_MS).toISOString().slice(0, 10);
 }
 
+/** 'YYYY-MM-DD' que existe en el calendario (no '2026-02-30'). */
+export function esFecha(texto) {
+  return typeof texto === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(texto) && sumarDias(texto, 0) === texto;
+}
+
 /** Días de b hasta a (a - b). */
 export function diffDias(a, b) {
   return Math.round((aUTC(a) - aUTC(b)) / DIA_MS);
@@ -38,6 +43,14 @@ export const ACTIVAS = 21; // Bellaface: 21 pastillas + 7 días de descanso
 /** Días 22..28 del ciclo son de descanso. Sin blister configurado no se asume ninguno. */
 export function esDescanso(fecha, ajustes) {
   return Boolean(ajustes.inicioBlister) && diaDelBlister(fecha, ajustes) > ACTIVAS;
+}
+
+/** Desde la pastilla 20: dos días antes del descanso, cuando ya puede venir el periodo. */
+export const DIA_PREGUNTA_COLICOS = ACTIVAS - 1;
+
+/** Días en los que se le pregunta si tiene cólicos: pastillas 20 y 21 y toda la semana de descanso. */
+export function preguntarColicos(fecha, ajustes) {
+  return Boolean(ajustes.inicioBlister) && diaDelBlister(fecha, ajustes) >= DIA_PREGUNTA_COLICOS;
 }
 
 /** Días seguidos tomándola. Los días de descanso no rompen la racha. */

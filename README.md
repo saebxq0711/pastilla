@@ -8,6 +8,8 @@ Todos los avisos llegan por **WhatsApp**: ella no instala nada ni activa nada.
 - **9:00 pm**: si aún no la ha registrado, les llega un WhatsApp a los dos.
 - **9:30 pm**: si sigue sin registrarla, otro WhatsApp a cada uno.
 - **Historial** con los días tomados, no tomados y de descanso. Tocando un día pasado se corrige.
+- **Corazones**: ella pone corazones hoy (desde la tarjeta) o en días pasados (tocando el día en el historial). Cada vez que pone más, a él le llega un WhatsApp; varios toques seguidos son un solo mensaje.
+- **Cólicos**: desde la pastilla 20 y durante el descanso la app le pregunta si tiene cólicos (no, un poco o fuertes) y la respuesta le llega a él. Si a las 9:00 pm no ha respondido, la pregunta le llega por WhatsApp.
 - Blister de **28 días** o de **21 + 7** (los días de descanso no generan avisos ni rompen la racha).
 - PIN de acceso: **0711** (teclado numérico, se pide una sola vez por dispositivo).
 
@@ -25,6 +27,8 @@ Sin framework: HTML, CSS y JS puro en `public/`, y funciones de Vercel en `api/`
 
 No hay servidor encendido: cada aviso se conecta a WhatsApp unos segundos, envía y cierra.
 `/api/cron` no repite mensajes aunque lo llamen varias veces (tabla `avisos`).
+Los envíos van en fila (`privado.whatsapp_turno`): dos conexiones a la vez con la misma sesión se pisan.
+Si WhatsApp está ocupado, el mensaje espera en `privado.whatsapp_cola` y sale con el siguiente envío (se descarta a las 3 horas).
 
 ## Publicarlo
 

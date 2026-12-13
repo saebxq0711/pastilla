@@ -1,11 +1,12 @@
-import { leerAjustes, leerTomas } from './db.js';
+import { leerAjustes, leerColicos, leerCorazones, leerTomas } from './db.js';
 import { hoyColombia, segundosDelDia, HORA_TOMA, MINUTOS_ALERTA } from './hora.js';
 import { racha } from '../../public/ciclo.js';
 
 /** Todo lo que la pantalla necesita, en una sola respuesta. */
 export async function estado() {
-  const ajustes = await leerAjustes();
-  const tomas = await leerTomas();
+  const [ajustes, tomas, corazones, colicos] = await Promise.all([
+    leerAjustes(), leerTomas(), leerCorazones(), leerColicos(),
+  ]);
   return {
     hoy: hoyColombia(),
     ahora: Math.floor(segundosDelDia() / 60),
@@ -17,6 +18,8 @@ export async function estado() {
     nombreEl: process.env.NOMBRE_EL || 'él',
     ajustes,
     tomas,
+    corazones,
+    colicos,
   };
 }
 
